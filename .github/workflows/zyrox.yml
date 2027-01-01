@@ -19,7 +19,7 @@ jobs:
         run: |
           python3 - <<'EOF'
           import glob, re, zipfile
-          jar = [j for j in glob.glob('bukkit/build/libs/*.jar') if not j.endswith(('-sources.jar','-javadoc.jar'))]
+          jar = glob.glob('bukkit/build/libs/grimac-bukkit-*.jar')
           NOTICE = ("ZyroxAntiCheat is a modified version of GrimAC (GPL-3.0).\n"
                     "Original authors: the GrimAC team, https://github.com/GrimAnticheat/Grim\n"
                     "Source of this version: https://github.com/DISHANT1505/ZyroxAntiCheat\n"
@@ -44,7 +44,8 @@ jobs:
                   out.writestr('NOTICE-ZYROX.txt', NOTICE)
               print('renamed', path)
           EOF
+      - run: mkdir out && cp bukkit/build/libs/grimac-bukkit-*.jar out/ZyroxAntiCheat.jar
       - uses: actions/upload-artifact@v4
         with:
           name: ZyroxAntiCheat
-          path: bukkit/build/libs/*.jar
+          path: out/ZyroxAntiCheat.jar
