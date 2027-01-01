@@ -15,6 +15,35 @@ jobs:
             25
       - run: chmod +x gradlew
       - run: ./gradlew :bukkit:build
+      - name: rename
+        run: |
+          python3 - <<'EOF'
+          import glob, re, zipfile
+          jar = [j for j in glob.glob('bukkit/build/libs/*.jar') if not j.endswith(('-sources.jar','-javadoc.jar'))]
+          NOTICE = ("ZyroxAntiCheat is a modified version of GrimAC (GPL-3.0).\n"
+                    "Original authors: the GrimAC team, https://github.com/GrimAnticheat/Grim\n"
+                    "Source of this version: https://github.com/DISHANT1505/ZyroxAntiCheat\n"
+                    "Changes: plugin name and player-facing text.\n")
+          word = re.compile(r'(?:(?<=&[0-9a-fk-or])|(?<![A-Za-z.]))Grim(?:AC)?(?![A-Za-z.]| API)')
+          for path in jar:
+              with zipfile.ZipFile(path) as src:
+                  items = [(i, src.read(i)) for i in src.infolist()]
+              with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as out:
+                  for info, data in items:
+                      name = info.filename
+                      if name == 'plugin.yml':
+                          text = data.decode('utf-8')
+                          text = re.sub(r'(?m)^name:.*$', 'name: ZyroxAntiCheat', text)
+                          data = text.encode('utf-8')
+                      elif name.startswith(('messages/', 'config/', 'discord/', 'punishments/')) and name.endswith('.yml'):
+                          lines = data.decode('utf-8').split('\n')
+                          lines = [l if 'http' in l else word.sub('ZyroxAntiCheat', l) for l in lines]
+                          lines = ['prefix: "&c&l[ZyroxAntiCheat]"' if l.startswith('prefix:') else l for l in lines]
+                          data = '\n'.join(lines).encode('utf-8')
+                      out.writestr(info, data)
+                  out.writestr('NOTICE-ZYROX.txt', NOTICE)
+              print('renamed', path)
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: ZyroxAntiCheat
